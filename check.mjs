@@ -13,7 +13,7 @@ for (const root of ["", "v2/"]) {
   const files = new Set(readdirSync(root + "packages"));
   for (const entry of list) {
     const { manifest, fingerprint } = await verify(entry);
-    assert.equal(manifest.apiVersion, root ? 2 : 1);
+    assert.equal(manifest.apiVersion, 1);
     const file = manifest.id + ".json";
     assert(files.delete(file));
     assert.deepEqual(
@@ -24,3 +24,14 @@ for (const root of ["", "v2/"]) {
   }
   assert.equal(files.size, 0);
 }
+
+const versions = new Set();
+for (const file of readdirSync("history")) {
+  const item = JSON.parse(readFileSync("history/" + file));
+  const { manifest: m } = await verify(item);
+  assert.equal(JSON.parse(Buffer.from(item.payload, "base64")).apiVersion, 1);
+  assert.equal(file, m.id + "-" + m.version + ".json");
+  assert(!versions.has(file));
+  versions.add(file);
+}
+assert(versions.size >= 6);
