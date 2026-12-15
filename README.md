@@ -10,4 +10,6 @@ v2/packages 保存单独签名的业务插件，v2/registry.json 仅收录业务
 
 ## 当前市场
 
+汇率计算器（网页视图，AnyPath 1.0.10 起）只发布在 history，不进入 v2 目录：旧客户端不识别网页视图。
+
 AnyPath 1.0.7 起，网站构建将基础目录与 history 下所有 <id>-<version>.json 签名包合并为 registry-v1.json。新清单使用 apiVersion 1，已发布版本只读，新增版本请保留旧文件。按插件 ID 固定发布者，单一目录最多 50 个版本、1 MB。registry-v2.json 仅保留历史内容。

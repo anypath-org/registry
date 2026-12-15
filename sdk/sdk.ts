@@ -1,4 +1,5 @@
-// API 1. Only the isolated worker interprets script packages.
+// API 1. Script packages run in an interpreter inside a worker. Web packages
+// run their own document in a sandboxed frame (docs/decisions/0010).
 export const nativePermissions = {
   "clipboard.read": "经确认读取剪贴板文本",
   "clipboard.write": "经确认复制文本",
@@ -8,26 +9,10 @@ export const nativePermissions = {
 export type NativeOperation = keyof typeof nativePermissions;
 export const permissions = {
   ...nativePermissions,
-  "cloud.read": "查看网盘文件和自动下载目录",
-  "cloud.refresh": "手动刷新网盘",
-  "local.read": "查看下载设备的文件",
-  "files.open": "预览文件和另存到当前设备",
-  "tasks.read": "查看下载进度和历史",
-  "download.start": "手动发起和重试下载",
-  "records.read": "显示导入记录详情",
   "shortcuts.manage": "管理本机全局快捷键，停用时将关闭所有映射",
   storage: "读写此插件在本机的私有数据",
-  "records.summary": "读取最近记录数量",
-  "device.summary": "读取设备在线状态及任务数量",
 } as const;
 export type Permission = keyof typeof permissions;
-const views = {
-  note: "storage",
-  counter: "storage",
-  records: "records.summary",
-  device: "device.summary",
-  calculator: null,
-} as const;
 export const systems = ["web", "windows", "macos", "linux", "android"] as const;
 export const architectures = ["x64", "arm64"] as const;
 export type Target = {
@@ -46,27 +31,9 @@ type Base = {
   description: string;
   permissions: Permission[];
 };
-export type FileBlock = {
-  type: "files";
-  source: "cloud" | "local" | "tasks";
-  actions: ("refresh" | "download" | "preview" | "save")[];
-  empty: string;
-  metric?: string;
-  recent?: number;
-};
-export type RecordBlock = {
-  type: "records";
-  limit: number;
-  empty: string;
-  metric?: string;
-  recent?: number;
-};
 export type ShortcutBlock = { type: "shortcuts"; from: string; to: string };
 export type Block =
-  | FileBlock
-  | RecordBlock
-  | ShortcutBlock
-  | { type: "text"; title: string; body: string };
+  ShortcutBlock | { type: "text"; title: string; body: string };
 export type ScriptManifest = Base & {
   apiVersion: 1;
   view: "script";
@@ -75,15 +42,33 @@ export type ScriptManifest = Base & {
   js: string;
   wasm?: string;
 };
+const pageIcons = [
+  "cloud",
+  "folder",
+  "tasks",
+  "chart",
+  "sync",
+  "keys",
+  "book",
+] as const;
+type PageIcon = (typeof pageIcons)[number];
+export type WebManifest = Base & {
+  apiVersion: 1;
+  view: "web";
+  icon?: PageIcon;
+  html: string;
+};
+// Markup of a web view. Other views keep their whole package within 48 KiB.
+export const webLimit = 512 * 1024;
 export type Manifest = Base &
   (
     | ScriptManifest
-    | { apiVersion: 1; view: keyof typeof views; wasm?: string }
+    | WebManifest
     | {
         apiVersion: 1;
         view: "page";
         sidebar?: false;
-        icon: "cloud" | "folder" | "tasks" | "chart" | "sync" | "keys" | "book";
+        icon: PageIcon;
         blocks: Block[];
       }
   );
@@ -107,8 +92,8 @@ export type Installed = {
   grants: Permission[];
   data: string;
 };
-function bytes(s: string) {
-  if (typeof s !== "string" || !s || s.length > 65536)
+function bytes(s: string, limit = 65536) {
+  if (typeof s !== "string" || !s || s.length > limit)
     throw Error("无效插件包");
   return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 }
@@ -126,9 +111,7 @@ function invalid(): never {
 function validateBlocks(m: Extract<Manifest, { view: "page" }>) {
   if (
     m.view !== "page" ||
-    !["cloud", "folder", "tasks", "chart", "sync", "keys", "book"].includes(
-      m.icon,
-    ) ||
+    !pageIcons.includes(m.icon) ||
     !Array.isArray(m.blocks) ||
     !m.blocks.length ||
     m.blocks.length > 12
@@ -164,44 +147,8 @@ function validateBlocks(m: Extract<Manifest, { view: "page" }>) {
       required.add("shortcuts.manage");
       continue;
     }
-    if (
-      !text(b.empty, 48) ||
-      (b.metric !== undefined && !text(b.metric, 16)) ||
-      (b.recent !== undefined &&
-        (!Number.isInteger(b.recent) || b.recent < 1 || b.recent > 8))
-    )
-      invalid();
-    if (b.type === "records") {
-      if (
-        !keys(b, "type", "empty", "metric", "recent", "limit") ||
-        !Number.isInteger(b.limit) ||
-        b.limit < 1 ||
-        b.limit > 100
-      )
-        invalid();
-      required.add("records.read");
-      continue;
-    }
-    if (
-      b.type !== "files" ||
-      !keys(b, "type", "source", "actions", "empty", "metric", "recent") ||
-      !["cloud", "local", "tasks"].includes(b.source) ||
-      (b.recent !== undefined && b.source !== "tasks") ||
-      !Array.isArray(b.actions) ||
-      b.actions.length > 4 ||
-      new Set(b.actions).size !== b.actions.length
-    )
-      invalid();
-    required.add(`${b.source}.read`);
-    for (const action of b.actions) {
-      if (action === "refresh" && b.source === "cloud")
-        required.add("cloud.refresh");
-      else if (action === "download" && b.source !== "local")
-        required.add("download.start");
-      else if (action === "preview" || action === "save")
-        required.add("files.open");
-      else invalid();
-    }
+    // File and record blocks went away with the plugins that used them.
+    invalid();
   }
   if (m.id === shortcutID && !required.has("shortcuts.manage")) invalid();
   if (
@@ -279,6 +226,26 @@ export function validate(m: Manifest) {
       invalid();
     return m;
   }
+  if (m.view === "web") {
+    if (
+      !keys(m, ...base, "icon", "html") ||
+      (m.icon !== undefined && !pageIcons.includes(m.icon)) ||
+      typeof m.html !== "string" ||
+      !m.html.trim() ||
+      m.html.length > webLimit ||
+      // All code ships in the signed package. The frame's content policy
+      // enforces it; this only tells the author early.
+      /<script\b[^>]*\bsrc\s*=/i.test(m.html) ||
+      new Set(m.permissions).size !== m.permissions.length ||
+      m.permissions.some(
+        (k) =>
+          typeof k !== "string" ||
+          (k !== "storage" && !Object.hasOwn(nativePermissions, k)),
+      )
+    )
+      invalid();
+    return m;
+  }
   if (m.view === "page") {
     if (
       !keys(m, ...base, "icon", "blocks", "sidebar") ||
@@ -288,24 +255,9 @@ export function validate(m: Manifest) {
     validateBlocks(m);
     return m;
   }
-  if (
-    typeof m.view !== "string" ||
-    !Object.hasOwn(views, m.view) ||
-    !keys(m, ...base, "wasm")
-  )
-    invalid();
-  const required = views[m.view];
-  if (
-    !Array.isArray(m.permissions) ||
-    JSON.stringify(m.permissions) !== JSON.stringify(required ? [required] : [])
-  )
-    throw Error("权限与插件视图不匹配");
-  if (m.view === "calculator") {
-    if (!m.wasm || !calculatorBytes(m.wasm)) throw Error("不支持的计算模块");
-  } else if (m.wasm !== undefined) throw Error("此视图不支持计算模块");
-  return m;
+  invalid();
 }
-// Only stateless i32 arithmetic is accepted. One function, no imports,
+// Script views may attach a calculation module. Only stateless i32 arithmetic is accepted. One function, no imports,
 // memory, branches, calls or start function. v1 limits the body to 64 bytes.
 export function calculatorBytes(raw: string) {
   const code = bytes(raw);
@@ -330,6 +282,19 @@ export function calculatorBytes(raw: string) {
   }
   if (WebAssembly.validate(code)) return code;
 }
+// Official plugins withdrawn for redesign (openspec retire-plugins). Their
+// signed packages no longer install, and restore drops installed copies.
+// A redesigned plugin returns under a new ID.
+const retired = new Set([
+  "org.anypath.business.cloud",
+  "org.anypath.business.local",
+  "org.anypath.business.tasks",
+  "org.anypath.business.records",
+  "org.anypath.business.sync",
+  "org.anypath.device",
+  "org.anypath.digest",
+]);
+export class Retired extends Error {}
 export async function verify(source: Package): Promise<Verified> {
   if (
     !source ||
@@ -337,8 +302,9 @@ export async function verify(source: Package): Promise<Verified> {
     Object.keys(source).sort().join() !== "payload,publisher,signature"
   )
     throw Error("插件封装无效");
+  // Base64 of a web view: 512 KiB of markup may take three bytes a character.
   const pub = bytes(source.publisher),
-    payload = bytes(source.payload);
+    payload = bytes(source.payload, 2_200_000);
   const key = await crypto.subtle.importKey(
     "spki",
     pub,
@@ -367,6 +333,8 @@ export async function verify(source: Package): Promise<Verified> {
   const raw = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(payload),
   );
+  if (retired.has(raw?.id)) throw new Retired("该插件已下架");
+  if (raw?.view !== "web" && payload.length > 49152) throw Error("无效插件包");
   // Legacy signed pages are decoded only after verification. Preserve source bytes.
   const manifest = validate(
     raw?.apiVersion === 2 && raw.view === "page"
@@ -375,7 +343,7 @@ export async function verify(source: Package): Promise<Verified> {
   );
   if (
     manifest.id.startsWith("org.anypath.business.") &&
-    (fingerprint !== businessPublisher || manifest.view !== "page")
+    (fingerprint !== businessPublisher || manifest.view === "script")
   )
     throw Error("业务插件发布者不匹配");
   return { source, manifest, fingerprint };
@@ -453,13 +421,15 @@ export function incompatibility(m: Manifest, t: Target) {
     (t.arch === "unknown" || !m.architectures.includes(t.arch))
   )
     return "需要 " + m.architectures.join(" / ");
-  if (!semver.test(t.version)) return "无法识别客户端版本";
+  // Beta clients X.Y.Z-beta.N are judged as their upcoming X.Y.Z release.
+  const version = t.version.replace(/-beta\.[1-9]\d?$/, "");
+  if (!semver.test(version)) return "无法识别客户端版本";
   const range = m.engines?.anypath;
   if (
     range &&
     !range.split(" ").every((part) => {
       const [, op, v] = part.match(clause)!;
-      const n = compare(t.version, v);
+      const n = compare(version, v);
       return op === ">="
         ? n >= 0
         : op === ">"
