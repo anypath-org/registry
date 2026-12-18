@@ -12,8 +12,8 @@ v2/packages 保存单独签名的业务插件，v2/registry.json 仅收录业务
 
 汇率计算器（网页视图，AnyPath 1.0.10 起）只发布在 history，不进入 v2 目录：旧客户端不识别网页视图。
 
-文件（原生插件，`org.anypath.business.files`）同样只发布在 history。2.0.0 起由文件管理与文件服务合并而成，需要 AnyPath 1.0.10-beta.26 及以上；文件服务（`org.anypath.business.fileservice`）的签名包已移除。程序在 `https://releases.anypath.org/plugins/<标识>/<版本>/`，先上传程序再提交签名包。
+文件（原生插件，`org.anypath.business.files`）同样只发布在 history。2.0.0 起由文件管理与文件服务合并而成，需要 AnyPath 1.0.10-beta.26 及以上；文件服务（`org.anypath.business.fileservice`）的签名包已移除。2.1.0 起点击音视频交给 AnyPath 播放，1.0.10-beta.30 以下的客户端仍为下载。程序在 `https://releases.anypath.org/plugins/<标识>/<版本>/`，先上传程序再提交签名包。
 
-网盘（原生插件，`org.anypath.business.drives`）同样只发布在 history，1.2.1 起需要 AnyPath 1.0.10-beta.29 及以上。
+网盘（原生插件，`org.anypath.business.drives`）同样只发布在 history，1.2.1 起需要 AnyPath 1.0.10-beta.29 及以上。1.3.0 起点击音视频交给 AnyPath 播放，1.0.10-beta.30 以下的客户端仍为下载。
 
 AnyPath 1.0.7 起，网站构建将基础目录与 history 下每个插件的最新版本合并为 registry-v1.json，旧版本只能从 packages/<id>-<version>.json 单独下载后导入（2026-12-17 起；客户端每次下载整份目录，慢网络下旧版本会拖到超时）。新清单使用 apiVersion 1，已发布版本只读，新增版本请保留旧文件。按插件 ID 固定发布者，单一目录最多 50 个插件、1 MB。registry-v2.json 仅保留历史内容。
