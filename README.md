@@ -16,4 +16,6 @@ v2/packages 保存单独签名的业务插件，v2/registry.json 仅收录业务
 
 网盘（原生插件，`org.anypath.business.drives`）同样只发布在 history，1.2.1 起需要 AnyPath 1.0.10-beta.29 及以上。1.3.0 起点击音视频交给 AnyPath 播放，1.0.10-beta.30 以下的客户端仍为下载。1.3.1 起自动下载只跟随网盘的变化，网盘没有新文件时不访问本地文件夹，「与网盘保持一致」不再补回本地删掉的文件。1.3.2 起默认不显示隐藏文件。
 
+代理启动（原生插件，`org.anypath.business.launcher`）同样只发布在 history。1.0.0 让应用经 HTTP 代理启动，并创建桌面快捷方式；只带 Windows x64 和 macOS 两种架构的程序，其他平台显示「不支持本机」。
+
 AnyPath 1.0.7 起，网站构建将基础目录与 history 下每个插件的最新版本合并为 registry-v1.json，旧版本只能从 packages/<id>-<version>.json 单独下载后导入（2026-12-17 起；客户端每次下载整份目录，慢网络下旧版本会拖到超时）。新清单使用 apiVersion 1，已发布版本只读，新增版本请保留旧文件。按插件 ID 固定发布者，单一目录最多 50 个插件、1 MB。registry-v2.json 仅保留历史内容。
