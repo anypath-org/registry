@@ -20,4 +20,6 @@ v2/packages 保存单独签名的业务插件，v2/registry.json 仅收录业务
 
 番茄钟（网页视图，`org.anypath.business.pomodoro`）同样只发布在 history，需要 AnyPath 1.0.11 及以上（权限 `sync`、`background`、`notifications`、`hotkeys` 由 1.0.11 起的客户端识别，更早的客户端拒绝安装）。1.0.0 为首个版本：专注与休息计时，账号内所有设备同步，电脑上全局快捷键和到点提醒。
 
+截图（原生插件，`org.anypath.business.screenshot`）同样只发布在 history，需要 AnyPath 1.0.11-beta.5 及以上（更早的客户端不认识原生插件的 `hotkeys` 和相机图标，会把该包当作无效）。1.0.0 为首个版本：区域、窗口、全屏和长截图，标注后复制或保存，图片只留在本机。目前只带 Windows x64 程序，macOS 等 Developer ID 签名后再加入。
+
 AnyPath 1.0.7 起，网站构建将基础目录与 history 下每个插件的最新版本合并为 registry-v1.json，旧版本只能从 packages/<id>-<version>.json 单独下载后导入（2026-12-17 起；客户端每次下载整份目录，慢网络下旧版本会拖到超时）。新清单使用 apiVersion 1，已发布版本只读，新增版本请保留旧文件。按插件 ID 固定发布者，单一目录最多 50 个插件、1 MB。registry-v2.json 仅保留历史内容。
