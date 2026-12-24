@@ -20,7 +20,7 @@ v2/packages 保存单独签名的业务插件，v2/registry.json 仅收录业务
 
 番茄钟（网页视图，`org.anypath.business.pomodoro`）同样只发布在 history，需要 AnyPath 1.0.11 及以上（权限 `sync`、`background`、`notifications`、`hotkeys` 由 1.0.11 起的客户端识别，更早的客户端拒绝安装）。1.0.0 为首个版本：专注与休息计时，账号内所有设备同步，电脑上全局快捷键和到点提醒。
 
-截图（原生插件，`org.anypath.business.screenshot`）同样只发布在 history，需要 AnyPath 1.0.11-beta.5 及以上（更早的客户端不认识原生插件的 `hotkeys` 和相机图标，会把该包当作无效）。1.0.0 为首个版本：区域、窗口、全屏和长截图，标注后复制或保存，图片只留在本机。1.0.1 加入 macOS arm64 试用版，只有临时签名，更新后可能要重新允许录屏；Developer ID 证书下来后换正式签名。
+截图（原生插件，`org.anypath.business.screenshot`）同样只发布在 history，需要 AnyPath 1.0.11-beta.5 及以上（更早的客户端不认识原生插件的 `hotkeys` 和相机图标，会把该包当作无效）。1.0.0 为首个版本：区域、窗口、全屏和长截图，标注后复制或保存，图片只留在本机。1.0.1 加入 macOS arm64 试用版，只有临时签名，更新后可能要重新允许录屏；Developer ID 证书下来后换正式签名。1.0.2 去掉延时截图，程序不变。
 
 邮箱（原生插件，`org.anypath.business.mail`）同样只发布在 history，需要 AnyPath 1.0.11-beta.6 及以上（更早的客户端不认识原生插件的 `notifications` 和信封图标，会把该包当作无效）。1.0.0 为首个版本：IMAP/SMTP 收发、草稿、附件、搜索和新邮件提醒；Outlook 登录等微软应用登记后再开放。
 
