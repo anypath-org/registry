@@ -48,3 +48,11 @@
 域名（原生插件，`org.anypath.business.domains`），需要 AnyPath 1.0.11-beta.16 及以上（图标是清单自带的图形，更早的客户端会把该包当作无效）。1.0.0 为首个版本：查域名能否注册、比较各注册商的价格、收藏。
 
 模型价格（网页视图，`org.anypath.business.models`），需要 AnyPath 1.0.11-beta.16 及以上（自带图标）。1.0.0 为首个版本：官方价格、平台比较、费用估算和收藏。
+
+RSS 阅读（原生插件，`org.anypath.business.rss`），需要 AnyPath 1.0.11 及以上。1.0.0 为首个版本：订阅、阅读、收藏、OPML 和跨设备同步已读。
+
+端口转发（原生插件，`org.anypath.business.forward`），需要 AnyPath 1.0.11 及以上。1.0.0 为首个版本：开放端口、在其他设备上使用，重启后自动恢复。
+
+网络工具箱（原生插件，`org.anypath.business.nettools`），需要 AnyPath 1.0.11 及以上。1.0.0 为首个版本：代理与直连比较、延迟、DNS 和测速。
+
+开发工具箱（网页视图，`org.anypath.business.devtools`），需要 AnyPath 1.0.11 及以上。1.0.0 为首个版本：JSON、时间、编码、正则和二维码。
