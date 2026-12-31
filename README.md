@@ -72,3 +72,5 @@ RSS 阅读（原生插件，`org.anypath.business.rss`），需要 AnyPath 1.0.1
 菜单栏（原生插件，`org.anypath.business.menubar`），需要 AnyPath 1.0.12 及以上。1.0.0 为首个版本：用系统自己的显示开关收起和展开 Mac 菜单栏图标，停用后恢复。只带 macOS arm64 程序，临时签名，更新后可能要重新授权。
 
 启动器（原生插件，`org.anypath.business.quicklaunch`），需要 AnyPath 1.0.12 及以上。1.0.0 为首个版本：按快捷键或点独立图标打开，按名称、拼音或首字母查找并打开应用，也能打开自定义网址和文件夹、计算算式。带 Windows x64 和 macOS arm64 程序，macOS 程序为临时签名。
+
+快捷键：截图 1.5.0、菜单栏 1.1.0、启动器 1.1.0 在插件页里直接改快捷键，不再弹出窗口，程序不变，需要 AnyPath 1.0.13（测试版为 1.0.13-beta.6）及以上。
