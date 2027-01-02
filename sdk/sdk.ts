@@ -45,6 +45,8 @@ type Base = {
   name: string;
   version: string;
   description: string;
+  // One line for the plugin center; without it, see `brief`.
+  summary?: string;
   permissions: Permission[];
   // Plugins of the same publisher this one takes over (openspec
   // merge-file-plugins): installing it removes them from the space and a
@@ -134,6 +136,7 @@ function validHotkeys(list: unknown) {
 export type Locale = {
   name?: string;
   description?: string;
+  summary?: string;
   changelog?: string;
   hotkeys?: Record<string, string>;
 };
@@ -148,9 +151,10 @@ function validLocales(all: unknown) {
       ([tag, words]) =>
         /^[a-z]{2}(-[A-Z]{2})?$/.test(tag) &&
         map(words) &&
-        keys(words, "name", "description", "changelog", "hotkeys") &&
+        keys(words, "name", "description", "summary", "changelog", "hotkeys") &&
         (words.name === undefined || !!text(words.name, 32)) &&
         (words.description === undefined || !!text(words.description, 280)) &&
+        (words.summary === undefined || !!text(words.summary, 60)) &&
         (words.changelog === undefined || !!text(words.changelog, 1024)) &&
         (words.hotkeys === undefined ||
           (map(words.hotkeys) &&
@@ -352,6 +356,7 @@ export function validate(m: Manifest) {
     "id",
     "name",
     "description",
+    "summary",
     "version",
     "view",
     "permissions",
@@ -382,6 +387,7 @@ export function validate(m: Manifest) {
     )
       invalid();
   }
+  if (m.summary !== undefined && !text(m.summary, 40)) invalid();
   if (m.changelog !== undefined && !text(m.changelog, 512)) invalid();
   if (m.locales !== undefined && !validLocales(m.locales)) invalid();
   if (
@@ -706,6 +712,21 @@ export function hasProgram(m: Manifest, t: Target) {
     !!m.programs[`${t.platform}-${t.arch}` as keyof typeof m.programs]
   );
 }
+// What a plugin takes to download here: the package with its page, and the
+// program for this device if it has one.
+export function weigh(item: Offer, t: Target) {
+  const m = item.manifest;
+  const page = item.remote?.size ?? JSON.stringify(item.source).length;
+  const program =
+    m.view === "native" && hasProgram(m, t)
+      ? m.programs[`${t.platform}-${t.arch}` as keyof typeof m.programs]!.size
+      : 0;
+  return { page, program, total: page + program };
+}
+export const sizeText = (n: number) =>
+  n < 999_500
+    ? Math.max(1, Math.round(n / 1e3)) + " KB"
+    : (n / 1e6).toFixed(n < 9_950_000 ? 1 : 0) + " MB";
 // Installed plugins that `item` takes over: same publisher, listed in its
 // `replaces`.
 export function replacedBy(item: Verified, list: Installed[]) {
@@ -752,6 +773,11 @@ export function permit(p: Installed, k: Permission) {
   );
 }
 
+// One line about a plugin: its own, or the first sentence it is described by.
+export const brief = (m: Manifest) =>
+  m.summary ??
+  m.description.match(/^.+?(?=[。；：！？]|[.;:!?](\s|$))/)?.[0] ??
+  m.description;
 // What a plugin is found by: its name in every language, and its ID.
 export const findable = (m: Manifest) =>
   [
@@ -769,6 +795,8 @@ function localized(m: Manifest): Manifest {
   const { hotkeys, ...rest } = words;
   return {
     ...m,
+    // A translated description says it better than an untranslated line.
+    ...(words.description && { summary: undefined }),
     ...rest,
     original: m.name,
     ...("hotkeys" in m && m.hotkeys && hotkeys
